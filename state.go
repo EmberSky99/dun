@@ -44,6 +44,7 @@ type Zone struct {
 
 type TLSHost struct {
 	Host     string      `json:"host"`
+	Self     bool        `json:"self,omitempty"`      // true = 内网直连自签模式，Host 是用户选的伪装 SNI
 	CertName string      `json:"cert_name,omitempty"` // *.<随机>.<域名>，空 = 老版本的单域名证书
 	RecordID string      `json:"record_id"`
 	Backup   []DNSRecord `json:"backup,omitempty"`

@@ -237,11 +237,12 @@ func pickTLSHost(st *State, c *CF) *TLSHost {
 // 内网直连模式：自签证书，不需要域名/Cloudflare。VLESS/AnyTLS/Hysteria2 共用这张证书。
 func tlsHostEnsure(st *State) {
 	if st.TLS == nil {
-		st.TLS = &TLSHost{Host: selfSNI}
+		info("VLESS、AnyTLS、Hysteria2 共用一张自签证书，不需要域名和 Cloudflare")
+		st.TLS = &TLSHost{Host: askSNI(""), Self: true}
 		st.save()
 	}
 	ensureSelfCert(st)
-	ok("自签证书就绪（SNI：%s），客户端勾上“跳过证书验证”即可", selfSNI)
+	ok("自签证书就绪（SNI：%s），客户端勾上“跳过证书验证”即可", st.TLS.Host)
 }
 
 func certLabel(st *State) string {
@@ -257,8 +258,8 @@ func changeNodeHost(st *State) {
 		warn("还没装用节点域名的协议")
 		return
 	}
-	if st.TLS.Host == selfSNI {
-		warn("内网直连模式用自签证书，没有节点域名，不用换")
+	if st.selfTLS() {
+		changeSelfSNI(st)
 		return
 	}
 	c := cfLogin()

@@ -50,7 +50,7 @@ func TestPublicNSLive(t *testing.T) {
 
 func TestSubMoved(t *testing.T) {
 	// 内网直连：订阅挂在服务器 IP + 独立订阅端口（Fallback），改 VLESS 端口不影响订阅
-	st := &State{IP4: "10.0.0.5", Token: "tok", TLS: &TLSHost{Host: selfSNI}, Reality: &Reality{Port: 443, PubPort: 443, Fallback: 20443}}
+	st := &State{IP4: "10.0.0.5", Token: "tok", TLS: &TLSHost{Host: defaultSNI, Self: true}, Reality: &Reality{Port: 443, PubPort: 443, Fallback: 20443}}
 	old := subBase(st)
 	if old != "https://10.0.0.5:20443/tok" {
 		t.Fatalf("订阅地址应当是 IP+订阅端口，得到 %s", old)

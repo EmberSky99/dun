@@ -391,13 +391,13 @@ func syncIP(st *State) {
 	if o4 == st.IP4 && o6 == st.IP6 && !confirm("IP 没变，还要重写解析？", false) {
 		return
 	}
-	if st.WS == nil && (st.TLS == nil || st.TLS.Host == selfSNI) {
+	if st.WS == nil && (st.TLS == nil || st.selfTLS()) {
 		applyAll(st)
 		ok("内网直连模式不用改解析，节点链接已换成新 IP")
 		return
 	}
 	c := cfLogin()
-	if st.TLS != nil && st.TLS.Host != selfSNI {
+	if st.TLS != nil && !st.selfTLS() {
 		st.TLS.RecordID = dnsSet(st, c, st.TLS.Host, false)
 		ok("%s 已指向新 IP", st.TLS.Host)
 	}
@@ -581,7 +581,7 @@ func menu(st *State) {
  14. 更新 sing-box
  15. 开启 BBR
  16. IP 变了：同步解析
- 17. 更换节点域名
+ 17. 更换节点域名 / 自签 SNI
  18. 更换 Cloudflare 凭据 / 域名
  19. 更新 dun
  20. 全部卸载

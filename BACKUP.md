@@ -16,7 +16,8 @@ bash <(curl -fsSL https://github.com/EmberSky99/dun/releases/latest/download/ins
 - 菜单「更新 sing-box」会拉定制版，不会再回退到官方 sing-box。
 
 ## 内网直连模式（v1.2.0 起）
-- 不再需要域名和 Cloudflare：VLESS / AnyTLS / Hysteria2 都用自签证书（SNI 固定 `dun.local`，有效期 10 年）。
+- 不再需要域名和 Cloudflare：VLESS / AnyTLS / Hysteria2 都用自签证书（有效期 10 年）。
+- 首次装协议时可输入自签 SNI，直接回车用默认 `updates.cdn-apple.com`；之后可在菜单 17 更换（会重签证书）。
 - VLESS 改成 VLESS + Vision + 自签 TLS，不再「偷自己」（Reality）。
 - 配合 sing-box-dun 定制内核：任意 UUID / 任意密码都能连。
 - 客户端：链接里已带 `insecure=1` / `allowInsecure=1`，Clash 配置带 `skip-cert-verify: true`。
