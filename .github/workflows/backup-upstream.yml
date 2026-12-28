@@ -1,0 +1,25 @@
+name: Backup upstream releases
+
+# Run manually. Copies the ORIGINAL byJoey/dun release binaries (v1.0.0 - v1.1.6)
+# into releases "<tag>-upstream" here, never marked latest.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          for t in v1.0.0 v1.1.0 v1.1.1 v1.1.2 v1.1.3 v1.1.4 v1.1.5 v1.1.6; do
+            rm -rf d && mkdir d && (cd d && gh release download "$t" -R byJoey/dun)
+            gh release delete "$t-upstream" -R "${{ github.repository }}" -y 2>/dev/null || true
+            gh release create "$t-upstream" d/* -R "${{ github.repository }}" --latest=false \
+              --target main --title "$t (original upstream binaries)" \
+              --notes "Byte-identical copy of https://github.com/byJoey/dun/releases/tag/$t (backup)."
+          done
