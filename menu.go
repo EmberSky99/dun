@@ -406,7 +406,7 @@ func syncIP(st *State) {
 }
 
 func updateCore(st *State) {
-	cur, latest := sbVersion(), ghLatest("SagerNet/sing-box")
+	cur, latest := sbVersion(), ghLatest(sbRepo)
 	if latest == "" {
 		warn("拿不到最新版本号")
 		return

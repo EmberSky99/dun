@@ -1,18 +1,16 @@
 package main
 
 import (
-	"archive/tar"
-	"compress/gzip"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
-	"path"
 	"runtime"
 	"strings"
 	"time"
 )
+
+const sbRepo = "EmberSky99/sing-box-dun" // 定制版 sing-box：内网免认证（任意 UUID/密码直连）
 
 func sbArch() string {
 	switch runtime.GOARCH {
@@ -52,44 +50,16 @@ func sbVersion() string {
 
 func sbInstall(ver string) {
 	if ver == "" {
-		ver = ghLatest("SagerNet/sing-box")
+		ver = ghLatest(sbRepo)
 	}
 	if ver == "" {
 		die("拿不到 sing-box 最新版本号，检查能不能访问 GitHub")
 	}
-	// 一律用 musl 静态包：不带后缀的那版要 glibc 的加载器，Alpine 上跑不起来；官方 deb、rpm、apk 装的也是这一版
-	u := fmt.Sprintf("https://github.com/SagerNet/sing-box/releases/download/v%s/sing-box-%s-linux-%s-musl.tar.gz", ver, ver, sbArch())
+	// 定制版是单个静态二进制，直接下，不再解 tar
+	u := fmt.Sprintf("https://github.com/%s/releases/download/v%s/sing-box-linux-%s", sbRepo, ver, sbArch())
 	info("下载 sing-box %s (%s)", ver, sbArch())
-	c := &http.Client{Timeout: 5 * time.Minute}
-	resp, err := c.Get(u)
-	if err != nil || resp.StatusCode != 200 {
-		die("sing-box 下载失败: %s", u)
-	}
-	defer resp.Body.Close()
-	gz, err := gzip.NewReader(resp.Body)
-	if err != nil {
-		die("sing-box 包解不开: %v", err)
-	}
-	tr := tar.NewReader(gz)
-	os.MkdirAll(path.Dir(sbBin), 0755)
-	for {
-		h, err := tr.Next()
-		if err != nil {
-			die("包里没找到 sing-box")
-		}
-		if path.Base(h.Name) != "sing-box" || h.Typeflag != tar.TypeReg {
-			continue
-		}
-		f, err := os.OpenFile(sbBin+".new", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0755)
-		if err != nil {
-			die("%v", err)
-		}
-		_, err = io.Copy(f, tr)
-		f.Close()
-		if err != nil {
-			die("sing-box 下载不完整: %v", err)
-		}
-		break
+	if err := download(u, sbBin+".new", 0755); err != nil {
+		die("sing-box 下载失败: %v (%s)", err, u)
 	}
 	if exists(sbBin) {
 		os.Rename(sbBin, sbBin+".old")

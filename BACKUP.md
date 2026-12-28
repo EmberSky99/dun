@@ -9,3 +9,8 @@ Independent backup of https://github.com/byJoey/dun. LICENSE (MITNC-1.0) is kept
 ```bash
 bash <(curl -fsSL https://github.com/EmberSky99/dun/releases/latest/download/install.sh)
 ```
+
+## 定制 sing-box（内网免认证）
+- `repo` / sing-box 下载源已改为 https://github.com/EmberSky99/sing-box-dun
+- 该定制版让 VLESS/AnyTLS/Hysteria2 节点接受任意 UUID/密码（仅限内网自用）。
+- 菜单「更新 sing-box」会拉定制版，不会再回退到官方 sing-box。
