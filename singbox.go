@@ -77,13 +77,12 @@ func sbConfig(st *State) (map[string]any, int) {
 	var inb []any
 	user := "dun"
 	if r := st.Reality; r != nil {
+		// 内网直连：VLESS + Vision + 自签 TLS，不偷自己
 		inb = append(inb, map[string]any{
 			"type": "vless", "tag": "reality", "listen": listenAll(), "listen_port": r.Port,
 			"users": []any{map[string]any{"name": user, "uuid": r.UUID, "flow": "xtls-rprx-vision"}},
 			"tls": map[string]any{"enabled": true, "server_name": st.TLS.Host,
-				"reality": map[string]any{"enabled": true,
-					"handshake":   map[string]any{"server": "127.0.0.1", "server_port": r.Fallback},
-					"private_key": r.PrivateKey, "short_id": []string{r.ShortID}}},
+				"certificate_path": certFile, "key_path": keyFile},
 		})
 	}
 	if a := st.AnyTLS; a != nil {

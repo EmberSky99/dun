@@ -49,19 +49,27 @@ func TestPublicNSLive(t *testing.T) {
 }
 
 func TestSubMoved(t *testing.T) {
-	st := &State{Token: "tok", TLS: &TLSHost{Host: "n.example.com"}, Reality: &Reality{Port: 443, PubPort: 443}}
+	// 内网直连：订阅挂在服务器 IP + 独立订阅端口（Fallback），改 VLESS 端口不影响订阅
+	st := &State{IP4: "10.0.0.5", Token: "tok", TLS: &TLSHost{Host: selfSNI}, Reality: &Reality{Port: 443, PubPort: 443, Fallback: 20443}}
 	old := subBase(st)
+	if old != "https://10.0.0.5:20443/tok" {
+		t.Fatalf("订阅地址应当是 IP+订阅端口，得到 %s", old)
+	}
 	if subMoved(st, old) {
 		t.Fatal("没变不该提示")
 	}
 	st.Reality.Port, st.Reality.PubPort = 8443, 8443
-	if !subMoved(st, old) || subBase(st) != "https://n.example.com:8443/tok" {
-		t.Fatalf("Reality 改端口后订阅地址应当变成带 8443 的，得到 %s", subBase(st))
+	if subMoved(st, old) {
+		t.Fatal("改 VLESS 端口不该改订阅地址")
+	}
+	st.Reality.Fallback = 21443
+	if !subMoved(st, old) || subBase(st) != "https://10.0.0.5:21443/tok" {
+		t.Fatalf("订阅端口变了应当提示，得到 %s", subBase(st))
 	}
 	st.WS = &WS{Host: "w.example.com"}
 	old = subBase(st)
-	st.Reality.PubPort = 9443
+	st.Reality.Fallback = 22443
 	if subMoved(st, old) {
-		t.Fatal("装了 CF WS 时订阅走 CF 域名，改 Reality 端口不该提示")
+		t.Fatal("装了 CF WS 时订阅走 CF 域名，改订阅端口不该提示")
 	}
 }

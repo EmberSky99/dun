@@ -234,23 +234,14 @@ func pickTLSHost(st *State, c *CF) *TLSHost {
 	return &TLSHost{Host: host, CertName: "*." + mid, RecordID: id, Backup: bk}
 }
 
+// 内网直连模式：自签证书，不需要域名/Cloudflare。VLESS/AnyTLS/Hysteria2 共用这张证书。
 func tlsHostEnsure(st *State) {
-	c := cfLogin()
 	if st.TLS == nil {
-		cfPickZone(st, c)
-		fmt.Fprintln(os.Stderr)
-		info("Reality 偷自己、AnyTLS、Hysteria2 共用一个子域名，只做解析，不开 CF 代理")
-		st.TLS = pickTLSHost(st, c)
+		st.TLS = &TLSHost{Host: selfSNI}
 		st.save()
 	}
-	if _, has := certExpiry(); has {
-		return
-	}
-	info("申请证书 %s（DNS 验证，大概半分钟）", certLabel(st))
-	if err := issueCert(st, c); err != nil {
-		die("证书申请失败：%v", err)
-	}
-	ok("证书已签发")
+	ensureSelfCert(st)
+	ok("自签证书就绪（SNI：%s），客户端勾上“跳过证书验证”即可", selfSNI)
 }
 
 func certLabel(st *State) string {
@@ -264,6 +255,10 @@ func certLabel(st *State) string {
 func changeNodeHost(st *State) {
 	if st.TLS == nil {
 		warn("还没装用节点域名的协议")
+		return
+	}
+	if st.TLS.Host == selfSNI {
+		warn("内网直连模式用自签证书，没有节点域名，不用换")
 		return
 	}
 	c := cfLogin()
@@ -287,9 +282,7 @@ func tlsHostRelease(st *State) {
 	if st.needTLS() || st.TLS == nil {
 		return
 	}
-	dnsDrop(st, cfLoad(), st.TLS.Host, st.TLS.RecordID, st.TLS.Backup)
 	os.RemoveAll(certDir)
-	ok("已删除 %s 的解析和证书", st.TLS.Host)
 	st.TLS = nil
 	st.save()
 }
@@ -315,21 +308,20 @@ func defPort(st *State, want int) int {
 
 func installReality(st *State) {
 	if st.Reality != nil {
-		warn("Reality 偷自己已经装过了，改端口、换密钥走管理菜单")
+		warn("VLESS 直连已经装过了，改端口、换 UUID 走管理菜单")
 		return
 	}
 	hr()
-	info("安装 VLESS + Vision + Reality（偷自己）")
-	port := askPort(st, "Reality 监听端口", defPort(st, 443), "reality")
+	info("安装 VLESS + TLS（自签证书，直连，不偷自己）")
+	port := askPort(st, "VLESS 监听端口", defPort(st, 443), "reality")
 	pub := askPubPort(st, port)
 	tlsHostEnsure(st)
 	ensureToken(st)
-	priv, pubk := realityKeys()
-	st.Reality = &Reality{Port: port, PubPort: pub, Fallback: randPort(st, port), UUID: newUUID(),
-		PrivateKey: priv, PublicKey: pubk, ShortID: randHex(8)}
+	st.Reality = &Reality{Port: port, PubPort: pub, Fallback: randPort(st, port), UUID: newUUID()}
 	fwOpen(port)
+	fwOpen(st.Reality.Fallback) // 订阅端口
 	applyAll(st)
-	ok("Reality 偷自己 安装完成")
+	ok("VLESS 自签直连 安装完成")
 }
 
 func installAnyTLS(st *State) {

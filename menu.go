@@ -13,7 +13,7 @@ import (
 )
 
 func protoLabel(k string) string {
-	return map[string]string{"reality": "Reality 偷自己", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2"}[k]
+	return map[string]string{"reality": "VLESS 直连", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2"}[k]
 }
 
 func pickProto(st *State) string {
@@ -63,7 +63,7 @@ func showLinks(st *State) {
 	base := nodeName()
 	if st.Reality != nil {
 		l := linkReality(st, base+"-Reality")
-		b.WriteString("【Reality 偷自己】直连，速度最好\n" + l + "\n\n")
+		b.WriteString("【VLESS 直连】自签 TLS，速度最好\n" + l + "\n\n")
 		qrs = append(qrs, l)
 	}
 	if st.AnyTLS != nil {
@@ -195,8 +195,7 @@ func resetSecret(st *State) {
 	}
 	switch k {
 	case "reality":
-		st.Reality.PrivateKey, st.Reality.PublicKey = realityKeys()
-		st.Reality.UUID, st.Reality.ShortID = newUUID(), randHex(8)
+		st.Reality.UUID = newUUID()
 	case "anytls":
 		st.AnyTLS.Password, st.AnyTLS.Padding = newUUID(), randPadding()
 	case "ws":
@@ -392,8 +391,13 @@ func syncIP(st *State) {
 	if o4 == st.IP4 && o6 == st.IP6 && !confirm("IP 没变，还要重写解析？", false) {
 		return
 	}
+	if st.WS == nil && (st.TLS == nil || st.TLS.Host == selfSNI) {
+		applyAll(st)
+		ok("内网直连模式不用改解析，节点链接已换成新 IP")
+		return
+	}
 	c := cfLogin()
-	if st.TLS != nil {
+	if st.TLS != nil && st.TLS.Host != selfSNI {
 		st.TLS.RecordID = dnsSet(st, c, st.TLS.Host, false)
 		ok("%s 已指向新 IP", st.TLS.Host)
 	}
@@ -519,7 +523,7 @@ func statusLine(st *State) {
 	if st.WS != nil {
 		w = st.WS.Host
 	}
-	fmt.Printf("  Reality 偷自己: %s   AnyTLS: %s   CF WS: %s\n", p(st.Reality != nil, r), p(st.AnyTLS != nil, a), p(st.WS != nil, w))
+	fmt.Printf("  VLESS 直连: %s   AnyTLS: %s   CF WS: %s\n", p(st.Reality != nil, r), p(st.AnyTLS != nil, a), p(st.WS != nil, w))
 	h := ""
 	if st.Hy2 != nil {
 		h = fmt.Sprintf("UDP %d", st.Hy2.Port)
@@ -560,11 +564,11 @@ func menu(st *State) {
 		fmt.Printf("════════════════ dun %s ════════════════\n", version)
 		statusLine(st)
 		fmt.Print(`────────────────────────────────────────────
-  1. 安装 Reality 偷自己
-  2. 安装 AnyTLS
+  1. 安装 VLESS 直连（自签，不偷自己）
+  2. 安装 AnyTLS（自签）
   3. 安装 CF WS（套 Cloudflare）
   4. 三个一起装
-  5. 安装 Hysteria2（UDP，线路差的机器用）
+  5. 安装 Hysteria2（自签，UDP）
 ────────────────────────────────────────────
   6. 查看订阅和节点链接
   7. 查看 mihomo / Clash 配置

@@ -260,25 +260,26 @@ func frag(s string) string { return url.PathEscape(s) }
 
 func linkReality(st *State, name string) string {
 	r := st.Reality
-	return fmt.Sprintf("vless://%s@%s?encryption=none&flow=xtls-rprx-vision&security=reality&sni=%s&fp=chrome&pbk=%s&sid=%s&type=tcp#%s",
-		r.UUID, hostPort(strings.Trim(st.srvAddr(), "[]"), r.PubPort), st.TLS.Host, r.PublicKey, r.ShortID, frag(name))
+	return fmt.Sprintf("vless://%s@%s?encryption=none&flow=xtls-rprx-vision&security=tls&sni=%s&fp=chrome&allowInsecure=1&insecure=1&type=tcp#%s",
+		r.UUID, hostPort(strings.Trim(st.srvAddr(), "[]"), r.PubPort), st.TLS.Host, frag(name))
 }
 
 func linkAnyTLS(st *State, name string) string {
 	a := st.AnyTLS
-	return fmt.Sprintf("anytls://%s@%s/?sni=%s#%s", a.Password, hostPort(st.TLS.Host, a.PubPort), st.TLS.Host, frag(name))
+	return fmt.Sprintf("anytls://%s@%s/?sni=%s&insecure=1#%s", a.Password, hostPort(strings.Trim(st.srvAddr(), "[]"), a.PubPort), st.TLS.Host, frag(name))
 }
 
 func linkHy2(st *State, name string) string {
 	h := st.Hy2
 	v := url.Values{}
 	v.Set("sni", st.TLS.Host)
+	v.Set("insecure", "1")
 	v.Set("obfs", "gecko")
 	v.Set("obfs-password", h.Obfs)
 	if h.HopStart > 0 {
 		v.Set("mport", fmt.Sprintf("%d-%d", h.HopStart, h.HopEnd))
 	}
-	return fmt.Sprintf("hysteria2://%s@%s/?%s#%s", h.Password, hostPort(st.TLS.Host, h.PubPort), v.Encode(), frag(name))
+	return fmt.Sprintf("hysteria2://%s@%s/?%s#%s", h.Password, hostPort(strings.Trim(st.srvAddr(), "[]"), h.PubPort), v.Encode(), frag(name))
 }
 
 func linkWS(st *State, a CFAddr) string {
@@ -310,10 +311,8 @@ func buildNodes(st *State) []node {
     flow: xtls-rprx-vision
     servername: %s
     client-fingerprint: chrome
-    reality-opts:
-      public-key: %s
-      short-id: %s
-`, q(n), strings.Trim(st.srvAddr(), "[]"), r.PubPort, r.UUID, st.TLS.Host, r.PublicKey, q(r.ShortID))})
+    skip-cert-verify: true
+`, q(n), strings.Trim(st.srvAddr(), "[]"), r.PubPort, r.UUID, st.TLS.Host)})
 	}
 	if st.AnyTLS != nil {
 		n := base + "-AnyTLS"
@@ -325,8 +324,9 @@ func buildNodes(st *State) []node {
     password: %s
     sni: %s
     client-fingerprint: chrome
+    skip-cert-verify: true
     udp: true
-`, q(n), st.TLS.Host, a.PubPort, q(a.Password), st.TLS.Host)})
+`, q(n), strings.Trim(st.srvAddr(), "[]"), a.PubPort, q(a.Password), st.TLS.Host)})
 	}
 	if h := st.Hy2; h != nil {
 		n := base + "-Hy2"
@@ -342,8 +342,9 @@ func buildNodes(st *State) []node {
     port: %d
 %s    password: %s
     sni: %s
+    skip-cert-verify: true
     alpn: [h3]
-`, q(n), st.TLS.Host, h.PubPort, extra, q(h.Password), st.TLS.Host)})
+`, q(n), strings.Trim(st.srvAddr(), "[]"), h.PubPort, extra, q(h.Password), st.TLS.Host)})
 	}
 	if st.WS != nil {
 		w := st.WS
@@ -518,11 +519,8 @@ func subBase(st *State) string {
 		return "https://" + st.WS.Host + "/" + st.Token
 	}
 	if st.Reality != nil && st.TLS != nil {
-		h := st.TLS.Host
-		if st.Reality.PubPort != 443 {
-			h += ":" + strconv.Itoa(st.Reality.PubPort)
-		}
-		return "https://" + h + "/" + st.Token
+		// 内网直连：订阅走服务器 IP + 订阅端口（自签 HTTPS，客户端需允许不安全证书）
+		return "https://" + hostPort(strings.Trim(st.srvAddr(), "[]"), st.Reality.Fallback) + "/" + st.Token
 	}
 	return ""
 }

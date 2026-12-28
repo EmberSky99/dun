@@ -177,7 +177,7 @@ func serve() {
 			ReadHeaderTimeout: 15 * time.Second,
 			ErrorLog:          quietLog,
 		}
-		ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", st.Reality.Fallback))
+		ln, err := net.Listen("tcp", fmt.Sprintf(":%d", st.Reality.Fallback)) // 内网直连：订阅直接对外，自签 HTTPS
 		if err != nil {
 			log.Fatalf("伪装站监听失败: %v", err)
 		}
