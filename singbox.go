@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"net/http"
 	"os"
 	"runtime"
@@ -58,6 +59,7 @@ func sbInstall(ver string) {
 	// 定制版是单个静态二进制，直接下，不再解 tar
 	u := fmt.Sprintf("https://github.com/%s/releases/download/v%s/sing-box-linux-%s", sbRepo, ver, sbArch())
 	info("下载 sing-box %s (%s)", ver, sbArch())
+	os.MkdirAll(filepath.Dir(sbBin), 0755)
 	if err := download(u, sbBin+".new", 0755); err != nil {
 		die("sing-box 下载失败: %v (%s)", err, u)
 	}
