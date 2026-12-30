@@ -80,6 +80,7 @@ type Hy2 struct {
 	HopStart int    `json:"hop_start,omitempty"`
 	HopEnd   int    `json:"hop_end,omitempty"`
 	HopSec   int    `json:"hop_sec"`
+	Hop      bool   `json:"hop,omitempty"` // 用户选了端口跳跃；默认不开
 }
 
 type WS struct {

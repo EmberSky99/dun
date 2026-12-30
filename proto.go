@@ -484,9 +484,14 @@ func newHy2(port, pub int) *Hy2 {
 }
 
 func setHy2Range(h *Hy2, mode string) {
+	if h.HopStart > 0 {
+		h.Hop = true // 老版本装的默认带跳跃，保持原样
+	}
 	if mode == portMapped {
 		h.HopStart, h.HopEnd = 0, 0
 		info("使用服务商分配的 UDP 端口，Hy2 走单端口")
+	} else if !h.Hop {
+		h.HopStart, h.HopEnd = 0, 0
 	} else if h.HopStart == 0 {
 		if hopUsable() {
 			h.HopStart, h.HopEnd = freeUDPRange(r2(2000, 6000))
@@ -527,10 +532,13 @@ func installHy2(st *State) {
 		return
 	}
 	hr()
-	info("安装 Hysteria2：gecko 混淆 + 端口跳跃，参数每台机器随机")
+	info("安装 Hysteria2：gecko 混淆，参数每台机器随机；端口跳跃可选")
 	port := askUDPPort(st, randUDPPort())
 	pub := askPubPort(st, port)
 	h := newHy2(port, pub)
+	if st.PortMode != portMapped {
+		h.Hop = confirm("开启 Hy2 端口跳跃？默认不开，走单端口", false)
+	}
 	setHy2Range(h, st.PortMode)
 	tlsHostEnsure(st)
 	st.Hy2 = h

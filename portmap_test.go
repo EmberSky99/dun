@@ -31,11 +31,16 @@ func TestCloudPortMapping(t *testing.T) {
 	hopUsable = func() bool { return true }
 	h := &Hy2{}
 	setHy2Range(h, st.PortMode)
+	if h.HopStart != 0 {
+		t.Fatal("默认不该开端口跳跃")
+	}
+	h = &Hy2{Hop: true}
+	setHy2Range(h, st.PortMode)
 	if h.HopStart <= 0 || h.HopEnd <= h.HopStart {
 		t.Fatal("独享公网实例没有分配跳跃范围")
 	}
 	hopUsable = func() bool { return false }
-	h = &Hy2{}
+	h = &Hy2{Hop: true}
 	setHy2Range(h, st.PortMode)
 	if h.HopStart != 0 {
 		t.Fatal("加不了 nat 规则时不该分配跳跃范围")
