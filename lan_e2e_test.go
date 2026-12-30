@@ -13,11 +13,13 @@ func TestLanE2EDump(t *testing.T) {
 	if dir == "" {
 		t.Skip("DUN_E2E_DIR 没设")
 	}
-	st := &State{IP4: "127.0.0.1", Token: "tok123", TLS: &TLSHost{Host: "www.custom-sni.com", Self: true},
-		Reality: &Reality{Port: 21001, PubPort: 21001, Fallback: 21004, UUID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+	st := &State{IP4: "127.0.0.1", Token: "tok123", TLS: &TLSHost{Host: "www.microsoft.com", Self: true},
+		Reality: &Reality{Port: 21001, PubPort: 21001, Fallback: 21004, UUID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ShortID: "0123abcd0123abcd"},
 		AnyTLS:  &AnyTLS{Port: 21002, PubPort: 21002, Password: "server-anytls-pw", Padding: randPadding()},
 		Hy2:     newHy2(21003, 21003),
 	}
+	st.Reality.PrivateKey, st.Reality.PublicKey = realityKeys()
+	os.WriteFile(dir+"/reality.json", []byte(`{"pbk":"`+st.Reality.PublicKey+`","sid":"`+st.Reality.ShortID+`"}`), 0644)
 	c, k, err := genSelfCert(st)
 	if err != nil {
 		t.Fatal(err)

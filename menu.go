@@ -13,7 +13,7 @@ import (
 )
 
 func protoLabel(k string) string {
-	return map[string]string{"reality": "VLESS 直连", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2"}[k]
+	return map[string]string{"reality": "VLESS Reality", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2"}[k]
 }
 
 func pickProto(st *State) string {
@@ -63,7 +63,7 @@ func showLinks(st *State) {
 	base := nodeName()
 	if st.Reality != nil {
 		l := linkReality(st, base+"-Reality")
-		b.WriteString("【VLESS 直连】自签 TLS，速度最好\n" + l + "\n\n")
+		b.WriteString("【VLESS Reality】Vision 流控，借 " + st.TLS.Host + " 握手，速度最好\n" + l + "\n\n")
 		qrs = append(qrs, l)
 	}
 	if st.AnyTLS != nil {
@@ -523,7 +523,7 @@ func statusLine(st *State) {
 	if st.WS != nil {
 		w = st.WS.Host
 	}
-	fmt.Printf("  VLESS 直连: %s   AnyTLS: %s   CF WS: %s\n", p(st.Reality != nil, r), p(st.AnyTLS != nil, a), p(st.WS != nil, w))
+	fmt.Printf("  VLESS Reality: %s   AnyTLS: %s   CF WS: %s\n", p(st.Reality != nil, r), p(st.AnyTLS != nil, a), p(st.WS != nil, w))
 	h := ""
 	if st.Hy2 != nil {
 		h = fmt.Sprintf("UDP %d", st.Hy2.Port)
@@ -564,7 +564,7 @@ func menu(st *State) {
 		fmt.Printf("════════════════ dun %s ════════════════\n", version)
 		statusLine(st)
 		fmt.Print(`────────────────────────────────────────────
-  1. 安装 VLESS 直连（自签，不偷自己）
+  1. 安装 VLESS Reality（Vision，偷别人的网站）
   2. 安装 AnyTLS（自签）
   3. 安装 CF WS（套 Cloudflare）
   4. 三个一起装

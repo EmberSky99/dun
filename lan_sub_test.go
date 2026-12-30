@@ -52,7 +52,7 @@ func TestLanSubOverSelfSignedTLS(t *testing.T) {
 }
 
 func TestValidHostAndCertCN(t *testing.T) {
-	for _, h := range []string{"updates.cdn-apple.com", "www.microsoft.com", "a-b.c1.io"} {
+	for _, h := range []string{"www.microsoft.com", "www.microsoft.com", "a-b.c1.io"} {
 		if !validHost(h) {
 			t.Fatalf("%s 应当合法", h)
 		}
@@ -62,14 +62,14 @@ func TestValidHostAndCertCN(t *testing.T) {
 			t.Fatalf("%q 应当不合法", h)
 		}
 	}
-	st := &State{IP4: "10.0.0.5", TLS: &TLSHost{Host: "updates.cdn-apple.com", Self: true}}
+	st := &State{IP4: "10.0.0.5", TLS: &TLSHost{Host: "www.microsoft.com", Self: true}}
 	c, _, err := genSelfCert(st)
 	if err != nil {
 		t.Fatal(err)
 	}
 	blk, _ := pem.Decode(c)
 	x, _ := x509.ParseCertificate(blk.Bytes)
-	if x.Subject.CommonName != "updates.cdn-apple.com" || len(x.DNSNames) != 1 || x.DNSNames[0] != "updates.cdn-apple.com" {
+	if x.Subject.CommonName != "www.microsoft.com" || len(x.DNSNames) != 1 || x.DNSNames[0] != "www.microsoft.com" {
 		t.Fatalf("证书 CN/SAN 应当是用户的 SNI，得到 %s %v", x.Subject.CommonName, x.DNSNames)
 	}
 	if !(&State{TLS: &TLSHost{Host: "dun.local"}}).selfTLS() {
@@ -84,8 +84,8 @@ func TestAskSNIDefaultAndCustom(t *testing.T) {
 	old := in
 	defer func() { in = old }()
 	in = bufio.NewReader(strings.NewReader("\n"))
-	if h := askSNI(""); h != "updates.cdn-apple.com" {
-		t.Fatalf("直接回车应当用默认 updates.cdn-apple.com，得到 %s", h)
+	if h := askSNI(""); h != "www.microsoft.com" {
+		t.Fatalf("直接回车应当用默认 www.microsoft.com，得到 %s", h)
 	}
 	in = bufio.NewReader(strings.NewReader("bad_host\nWWW.Microsoft.com.\n"))
 	if h := askSNI(""); h != "www.microsoft.com" {

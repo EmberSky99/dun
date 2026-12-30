@@ -15,7 +15,7 @@ import (
 var version = "dev"
 
 func usage() {
-	fmt.Printf(`dun %s：Reality 偷自己 / AnyTLS / CF WS 一键节点
+	fmt.Printf(`dun %s：VLESS Reality / AnyTLS / Hysteria2 / CF WS 一键节点
   dun                          打开管理菜单
   dun install <reality|anytls|ws|all|hy2>
   dun remove  <reality|anytls|ws|hy2>
@@ -108,6 +108,13 @@ func firstSetup() *State {
 		if st.installed() {
 			svcDo("restart", svcWeb)
 		}
+	}
+	// 1.2.x 的 VLESS 是自签 TLS，1.2.4 起改回 Reality：补一套密钥，UUID 不变
+	if st.Reality != nil && st.Reality.PrivateKey == "" {
+		st.Reality.PrivateKey, st.Reality.PublicKey = realityKeys()
+		st.Reality.ShortID = randHex(8)
+		st.save()
+		ok("VLESS 已改为 Reality，客户端请重新导入订阅")
 	}
 	// 升级 dun 以后配置格式可能变了，对不上就按新版本重新生成；检查不过就先用旧的，别把命令行卡死
 	if cfg, n := sbConfig(st); n > 0 {

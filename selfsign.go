@@ -17,7 +17,7 @@ import (
 )
 
 // 用户没输入时的默认伪装 SNI。客户端 sni 填这个、再勾过证书验证就能连。
-const defaultSNI = "updates.cdn-apple.com"
+const defaultSNI = "www.microsoft.com"
 
 // 生成（或在缺失/过期、或 SNI 变了时重建）自签证书，写到 certFile / keyFile。
 func ensureSelfCert(st *State) {
@@ -105,12 +105,12 @@ func askSNI(cur string) string {
 		cur = defaultSNI
 	}
 	for {
-		h := strings.ToLower(strings.TrimSpace(ask("自签证书域名（SNI，客户端里填这个，回车用默认）", cur)))
+		h := strings.ToLower(strings.TrimSpace(ask("SNI 域名（Reality 借它握手，AnyTLS/Hy2 自签证书也用它；要选支持 TLS 1.3 的大站，回车用默认）", cur)))
 		h = strings.TrimSuffix(h, ".")
 		if validHost(h) {
 			return h
 		}
-		warn("%q 不是合法域名，比如 updates.cdn-apple.com、www.microsoft.com", h)
+		warn("%q 不是合法域名，比如 www.microsoft.com、swdist.apple.com", h)
 	}
 }
 
@@ -143,5 +143,5 @@ func changeSelfSNI(st *State) {
 	os.Remove(certFile)
 	ensureSelfCert(st)
 	applyAll(st)
-	ok("自签 SNI 已换成 %s，订阅会自动更新，单独导入的链接要重新导入", h)
+	ok("SNI 已换成 %s（Reality 握手目标同步更换），订阅会自动更新，单独导入的链接要重新导入", h)
 }

@@ -77,12 +77,14 @@ func sbConfig(st *State) (map[string]any, int) {
 	var inb []any
 	user := "dun"
 	if r := st.Reality; r != nil {
-		// 内网直连：VLESS + Vision + 自签 TLS，不偷自己
+		// VLESS + Vision + Reality：握手借用 SNI 指向的网站（偷别人），不需要自己的证书
 		inb = append(inb, map[string]any{
 			"type": "vless", "tag": "reality", "listen": listenAll(), "listen_port": r.Port,
 			"users": []any{map[string]any{"name": user, "uuid": r.UUID, "flow": "xtls-rprx-vision"}},
 			"tls": map[string]any{"enabled": true, "server_name": st.TLS.Host,
-				"certificate_path": certFile, "key_path": keyFile},
+				"reality": map[string]any{"enabled": true,
+					"handshake":   map[string]any{"server": st.TLS.Host, "server_port": 443},
+					"private_key": r.PrivateKey, "short_id": []string{r.ShortID}}},
 		})
 	}
 	if a := st.AnyTLS; a != nil {

@@ -309,20 +309,22 @@ func defPort(st *State, want int) int {
 
 func installReality(st *State) {
 	if st.Reality != nil {
-		warn("VLESS 直连已经装过了，改端口、换 UUID 走管理菜单")
+		warn("VLESS Reality 已经装过了，改端口、换 UUID 走管理菜单")
 		return
 	}
 	hr()
-	info("安装 VLESS + TLS（自签证书，直连，不偷自己）")
+	info("安装 VLESS + Vision + Reality（借用 SNI 指向的网站握手，不需要域名和证书）")
 	port := askPort(st, "VLESS 监听端口", defPort(st, 443), "reality")
 	pub := askPubPort(st, port)
 	tlsHostEnsure(st)
 	ensureToken(st)
-	st.Reality = &Reality{Port: port, PubPort: pub, Fallback: randPort(st, port), UUID: newUUID()}
+	priv, pubk := realityKeys()
+	st.Reality = &Reality{Port: port, PubPort: pub, Fallback: randPort(st, port), UUID: newUUID(),
+		PrivateKey: priv, PublicKey: pubk, ShortID: randHex(8)}
 	fwOpen(port)
 	fwOpen(st.Reality.Fallback) // 订阅端口
 	applyAll(st)
-	ok("VLESS 自签直连 安装完成")
+	ok("VLESS Reality 安装完成（SNI：%s）", st.TLS.Host)
 }
 
 func installAnyTLS(st *State) {

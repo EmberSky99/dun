@@ -260,8 +260,8 @@ func frag(s string) string { return url.PathEscape(s) }
 
 func linkReality(st *State, name string) string {
 	r := st.Reality
-	return fmt.Sprintf("vless://%s@%s?encryption=none&flow=xtls-rprx-vision&security=tls&sni=%s&fp=chrome&allowInsecure=1&insecure=1&type=tcp#%s",
-		r.UUID, hostPort(strings.Trim(st.srvAddr(), "[]"), r.PubPort), st.TLS.Host, frag(name))
+	return fmt.Sprintf("vless://%s@%s?encryption=none&flow=xtls-rprx-vision&security=reality&sni=%s&fp=chrome&pbk=%s&sid=%s&type=tcp#%s",
+		r.UUID, hostPort(strings.Trim(st.srvAddr(), "[]"), r.PubPort), st.TLS.Host, r.PublicKey, r.ShortID, frag(name))
 }
 
 func linkAnyTLS(st *State, name string) string {
@@ -311,8 +311,10 @@ func buildNodes(st *State) []node {
     flow: xtls-rprx-vision
     servername: %s
     client-fingerprint: chrome
-    skip-cert-verify: true
-`, q(n), strings.Trim(st.srvAddr(), "[]"), r.PubPort, r.UUID, st.TLS.Host)})
+    reality-opts:
+      public-key: %s
+      short-id: %s
+`, q(n), strings.Trim(st.srvAddr(), "[]"), r.PubPort, r.UUID, st.TLS.Host, r.PublicKey, q(r.ShortID))})
 	}
 	if st.AnyTLS != nil {
 		n := base + "-AnyTLS"
