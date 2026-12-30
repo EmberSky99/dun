@@ -282,6 +282,17 @@ func linkHy2(st *State, name string) string {
 	return fmt.Sprintf("hysteria2://%s@%s/?%s#%s", h.Password, hostPort(strings.Trim(st.srvAddr(), "[]"), h.PubPort), v.Encode(), frag(name))
 }
 
+func linkTUIC(st *State, name string) string {
+	t := st.TUIC
+	v := url.Values{}
+	v.Set("sni", st.TLS.Host)
+	v.Set("alpn", "h3")
+	v.Set("congestion_control", "bbr")
+	v.Set("udp_relay_mode", "native")
+	v.Set("allow_insecure", "1")
+	return fmt.Sprintf("tuic://%s:%s@%s/?%s#%s", t.UUID, t.Password, hostPort(strings.Trim(st.srvAddr(), "[]"), t.PubPort), v.Encode(), frag(name))
+}
+
 func linkWS(st *State, a CFAddr) string {
 	w := st.WS
 	return fmt.Sprintf("vless://%s@%s?encryption=none&security=tls&sni=%s&fp=chrome&type=ws&host=%s&path=%s#%s",
@@ -346,6 +357,21 @@ func buildNodes(st *State) []node {
     skip-cert-verify: true
     alpn: [h3]
 `, q(n), strings.Trim(st.srvAddr(), "[]"), h.PubPort, extra, q(h.Password), st.TLS.Host)})
+	}
+	if t := st.TUIC; t != nil {
+		n := base + "-TUIC"
+		ns = append(ns, node{n, linkTUIC(st, n), fmt.Sprintf(`  - name: %s
+    type: tuic
+    server: %s
+    port: %d
+    uuid: %s
+    password: %s
+    sni: %s
+    alpn: [h3]
+    congestion-controller: bbr
+    udp-relay-mode: native
+    skip-cert-verify: true
+`, q(n), strings.Trim(st.srvAddr(), "[]"), t.PubPort, t.UUID, q(t.Password), st.TLS.Host)})
 	}
 	if st.WS != nil {
 		w := st.WS

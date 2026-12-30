@@ -327,6 +327,33 @@ func installReality(st *State) {
 	ok("VLESS Reality 安装完成（SNI：%s）", st.TLS.Host)
 }
 
+func installTUIC(st *State) {
+	if st.TUIC != nil {
+		warn("TUIC 已经装过了，改端口、换 UUID 走管理菜单")
+		return
+	}
+	hr()
+	info("安装 TUIC v5：UDP/QUIC，自签证书，和 Hy2 一样走 UDP")
+	port := askUDPPort(st, randUDPPort())
+	pub := askPubPort(st, port)
+	tlsHostEnsure(st)
+	st.TUIC = &TUIC{Port: port, PubPort: pub, UUID: newUUID(), Password: randLabel(24)}
+	fwOpenProto(fmt.Sprint(port), "udp")
+	applyAll(st)
+	ok("TUIC 安装完成")
+	info("甲骨文、谷歌云、AWS 这类机器，云后台的安全组要放行 UDP")
+}
+
+func removeTUIC(st *State) {
+	if st.TUIC == nil {
+		warn("TUIC 没装")
+		return
+	}
+	st.TUIC = nil
+	applyAll(st)
+	ok("TUIC 已卸载")
+}
+
 func installAnyTLS(st *State) {
 	if st.AnyTLS != nil {
 		warn("AnyTLS 已经装过了，改端口、换密码走管理菜单")

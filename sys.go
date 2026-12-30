@@ -329,6 +329,9 @@ func (s *State) usedPorts(skip string) map[int]string {
 			m[s.WS.Port] = "ws"
 		}
 	}
+	if s.TUIC != nil && skip != "tuic" {
+		m[s.TUIC.Port] = "tuic"
+	}
 	if s.TestPort > 0 {
 		m[s.TestPort] = "test"
 	}
@@ -360,6 +363,8 @@ func curPorts(st *State, key string) (int, int) {
 		return st.WS.Port, st.WS.PubPort
 	case key == "hy2" && st.Hy2 != nil:
 		return st.Hy2.Port, st.Hy2.PubPort
+	case key == "tuic" && st.TUIC != nil:
+		return st.TUIC.Port, st.TUIC.PubPort
 	}
 	return 0, 0
 }

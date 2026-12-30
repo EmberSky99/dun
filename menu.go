@@ -13,7 +13,7 @@ import (
 )
 
 func protoLabel(k string) string {
-	return map[string]string{"reality": "VLESS Reality", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2"}[k]
+	return map[string]string{"reality": "VLESS Reality", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2", "tuic": "TUIC"}[k]
 }
 
 func pickProto(st *State) string {
@@ -29,6 +29,9 @@ func pickProto(st *State) string {
 	}
 	if st.Hy2 != nil {
 		ks = append(ks, "hy2")
+	}
+	if st.TUIC != nil {
+		ks = append(ks, "tuic")
 	}
 	if len(ks) == 0 {
 		warn("还没装任何协议")
@@ -89,6 +92,11 @@ func showLinks(st *State) {
 		b.WriteString("\n")
 		qrs = append(qrs, l)
 	}
+	if st.TUIC != nil {
+		l := linkTUIC(st, base+"-TUIC")
+		b.WriteString("【TUIC】UDP/QUIC，BBR，线路差的机器用\n" + l + "\n\n")
+		qrs = append(qrs, l)
+	}
 
 	writeFileAtomic(linksPath, []byte(b.String()), 0600)
 	hr()
@@ -127,7 +135,7 @@ func changePort(st *State) {
 	oldPort, oldPub := curPorts(st, k)
 	oldSub := subBase(st)
 	var port int
-	if k == "hy2" {
+	if k == "hy2" || k == "tuic" {
 		port = askUDPPort(st, oldPort)
 	} else {
 		port = askPort(st, protoLabel(k)+" 新端口", oldPort, k)
@@ -150,6 +158,13 @@ func changePort(st *State) {
 		}
 		applyAll(st)
 		ok("Hy2 监听 UDP %d，外网端口 %d", port, pub)
+		return
+
+	case "tuic":
+		st.TUIC.Port, st.TUIC.PubPort = port, pub
+		fwOpenProto(fmt.Sprint(port), "udp")
+		applyAll(st)
+		ok("TUIC 监听 UDP %d，外网端口 %d", port, pub)
 		return
 
 	case "reality":
@@ -204,6 +219,8 @@ func resetSecret(st *State) {
 		fresh := newHy2(st.Hy2.Port, st.Hy2.PubPort)
 		fresh.HopStart, fresh.HopEnd, fresh.Hop = st.Hy2.HopStart, st.Hy2.HopEnd, st.Hy2.Hop
 		st.Hy2 = fresh
+	case "tuic":
+		st.TUIC.UUID, st.TUIC.Password = newUUID(), randLabel(24)
 	}
 	applyAll(st)
 	ok("%s 的凭据已重置，旧链接作废", protoLabel(k))
@@ -217,7 +234,7 @@ func removeOne(st *State) {
 	}
 	oldSub := subBase(st)
 	map[string]func(*State){"reality": removeReality, "anytls": removeAnyTLS, "ws": removeWS,
-		"hy2": removeHy2}[k](st)
+		"hy2": removeHy2, "tuic": removeTUIC}[k](st)
 	subMoved(st, oldSub)
 }
 
@@ -471,6 +488,9 @@ func uninstallAll(st *State) {
 	if st.Hy2 != nil {
 		removeHy2(st)
 	}
+	if st.TUIC != nil {
+		removeTUIC(st)
+	}
 	if st.WS != nil {
 		removeWS(st)
 	}
@@ -532,6 +552,11 @@ func statusLine(st *State) {
 		}
 	}
 	fmt.Printf("  Hysteria2: %s\n", p(st.Hy2 != nil, h))
+	tu := ""
+	if st.TUIC != nil {
+		tu = fmt.Sprintf("UDP %d", st.TUIC.Port)
+	}
+	fmt.Printf("  TUIC: %s\n", p(st.TUIC != nil, tu))
 	if st.TLS != nil {
 		fmt.Printf("  节点域名: %s\n", st.TLS.Host)
 	}
@@ -569,6 +594,7 @@ func menu(st *State) {
   3. 安装 CF WS（套 Cloudflare）
   4. 三个一起装
   5. 安装 Hysteria2（自签，UDP）
+ 22. 安装 TUIC（自签，UDP）
 ────────────────────────────────────────────
   6. 查看订阅和节点链接
   7. 查看 mihomo / Clash 配置
@@ -606,6 +632,9 @@ func menu(st *State) {
 			showLinks(st)
 		case "5":
 			installHy2(st)
+			showLinks(st)
+		case "22":
+			installTUIC(st)
 			showLinks(st)
 		case "6":
 			showLinks(st)

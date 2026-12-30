@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const sbRepo = "EmberSky99/sing-box-dun" // 定制版 sing-box：内网免认证（任意 UUID/密码直连）
+const sbRepo = "EmberSky99/sing-box-dun" // 定制版 sing-box
 
 func sbArch() string {
 	switch runtime.GOARCH {
@@ -108,6 +108,15 @@ func sbConfig(st *State) (map[string]any, int) {
 		}
 		in["obfs"] = map[string]any{"type": "salamander", "password": h.Obfs}
 		inb = append(inb, in)
+	}
+	if t := st.TUIC; t != nil {
+		inb = append(inb, map[string]any{
+			"type": "tuic", "tag": "tuic", "listen": listenAll(), "listen_port": t.Port,
+			"users":              []any{map[string]any{"name": user, "uuid": t.UUID, "password": t.Password}},
+			"congestion_control": "bbr",
+			"tls": map[string]any{"enabled": true, "server_name": st.TLS.Host, "alpn": []string{"h3"},
+				"certificate_path": certFile, "key_path": keyFile},
+		})
 	}
 	if w := st.WS; w != nil {
 		inb = append(inb, map[string]any{
@@ -237,6 +246,9 @@ func applyAll(st *State) {
 		}
 		if st.Hy2 != nil && udpOwner(st.Hy2.Port) != "ours" {
 			bad = st.Hy2.Port
+		}
+		if st.TUIC != nil && udpOwner(st.TUIC.Port) != "ours" {
+			bad = st.TUIC.Port
 		}
 		if bad == 0 {
 			ok("服务已运行")

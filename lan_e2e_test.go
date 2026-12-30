@@ -17,6 +17,7 @@ func TestLanE2EDump(t *testing.T) {
 		Reality: &Reality{Port: 21001, PubPort: 21001, Fallback: 21004, UUID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ShortID: "0123abcd0123abcd"},
 		AnyTLS:  &AnyTLS{Port: 21002, PubPort: 21002, Password: "server-anytls-pw", Padding: randPadding()},
 		Hy2:     newHy2(21003, 21003),
+		TUIC:    &TUIC{Port: 21005, PubPort: 21005, UUID: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", Password: "server-tuic-pw"},
 	}
 	st.Reality.PrivateKey, st.Reality.PublicKey = realityKeys()
 	os.WriteFile(dir+"/reality.json", []byte(`{"pbk":"`+st.Reality.PublicKey+`","sid":"`+st.Reality.ShortID+`"}`), 0644)
@@ -27,8 +28,8 @@ func TestLanE2EDump(t *testing.T) {
 	os.WriteFile(dir+"/cert.pem", c, 0644)
 	os.WriteFile(dir+"/key.pem", k, 0600)
 	cfg, n := sbConfig(st)
-	if n != 3 {
-		t.Fatalf("应当 3 个入站，得到 %d", n)
+	if n != 4 {
+		t.Fatalf("应当 4 个入站，得到 %d", n)
 	}
 	b, _ := json.MarshalIndent(cfg, "", "  ")
 	s := strings.ReplaceAll(string(b), certFile, dir+"/cert.pem")
