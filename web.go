@@ -196,6 +196,11 @@ func serve() {
 		go func() { errs <- srv.Serve(ln) }()
 		go wetestLoop()
 	}
+	if st.TCPKnock {
+		for _, p := range st.udpPorts() {
+			go tcpKnock(p)
+		}
+	}
 	go renewLoop()
 	go rulesLoop()
 	if initSys == "openrc" {
@@ -207,6 +212,23 @@ func serve() {
 		select {}
 	}
 	log.Fatal(<-errs)
+}
+
+// 在 UDP 协议端口上挂一个只接受、立刻关闭的 TCP 监听，让 TCP 探测看到端口存活。
+// 不读写任何数据，和 sing-box 的 UDP 监听互不干扰。
+func tcpKnock(port int) {
+	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
+	if err != nil {
+		log.Printf("TCP 保活监听 %d 失败: %v", port, err)
+		return
+	}
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		c.Close()
+	}
 }
 
 func wetestLoop() {

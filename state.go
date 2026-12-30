@@ -148,6 +148,7 @@ type State struct {
 	WS        *WS         `json:"ws,omitempty"`
 	Hy2       *Hy2        `json:"hy2,omitempty"`
 	TUIC      *TUIC       `json:"tuic,omitempty"`
+	TCPKnock  bool        `json:"tcp_knock,omitempty"` // 在 UDP 协议端口上挂一个空 TCP 监听，只为让端口 TCP 可探测
 	Disguise  Disguise    `json:"disguise"`
 	Token     string      `json:"token,omitempty"`
 	CFIP      CFIPOpt     `json:"cfip"`
@@ -173,6 +174,18 @@ func (s *State) save() {
 	if err := writeFileAtomic(statePath, b, 0600); err != nil {
 		die("保存状态失败: %v", err)
 	}
+}
+
+// UDP 协议（Hy2 / TUIC）的监听端口，TCP 保活就挂在这些端口上
+func (s *State) udpPorts() []int {
+	var ps []int
+	if s.Hy2 != nil {
+		ps = append(ps, s.Hy2.Port)
+	}
+	if s.TUIC != nil {
+		ps = append(ps, s.TUIC.Port)
+	}
+	return ps
 }
 
 func (s *State) installed() bool {

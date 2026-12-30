@@ -216,6 +216,11 @@ func applyAll(st *State) {
 	}
 	cleanRuleSets(st)
 	hopApply(st)
+	if st.TCPKnock {
+		for _, p := range st.udpPorts() {
+			fwOpenProto(fmt.Sprint(p), "tcp")
+		}
+	}
 	if st.installed() {
 		svcEnable(svcWeb)
 		svcDo("restart", svcWeb)

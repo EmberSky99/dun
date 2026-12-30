@@ -227,6 +227,32 @@ func resetSecret(st *State) {
 	showLinks(st)
 }
 
+func toggleKnock(st *State) {
+	if len(st.udpPorts()) == 0 {
+		warn("没装 Hy2 或 TUIC，没有 UDP 端口需要 TCP 保活")
+		return
+	}
+	if st.TCPKnock {
+		if !confirm("当前已开启，关闭 TCP 保活？", false) {
+			return
+		}
+		st.TCPKnock = false
+		applyAll(st)
+		svcDo("restart", svcWeb)
+		ok("已关闭 TCP 保活（原来挂着的 TCP 监听随 dun 服务重启释放）")
+		return
+	}
+	info("会在这些 UDP 端口上另起一个空 TCP 监听（只接受、立刻断开，不传数据）：%v", st.udpPorts())
+	info("只为让 TCP 端口探测显示存活，和真实 UDP 连接互不影响")
+	if !confirm("开启 TCP 保活？", true) {
+		return
+	}
+	st.TCPKnock = true
+	applyAll(st)
+	svcDo("restart", svcWeb)
+	ok("已开启 TCP 保活，TCP %v 现在可以测通", st.udpPorts())
+}
+
 func removeOne(st *State) {
 	k := pickProto(st)
 	if k == "" || !confirm("确定卸载 "+protoLabel(k)+"？", false) {
@@ -557,6 +583,13 @@ func statusLine(st *State) {
 		tu = fmt.Sprintf("UDP %d", st.TUIC.Port)
 	}
 	fmt.Printf("  TUIC: %s\n", p(st.TUIC != nil, tu))
+	if len(st.udpPorts()) > 0 {
+		kn := "关"
+		if st.TCPKnock {
+			kn = fmt.Sprintf("开（TCP %v）", st.udpPorts())
+		}
+		fmt.Printf("  TCP 保活: %s\n", kn)
+	}
 	if st.TLS != nil {
 		fmt.Printf("  节点域名: %s\n", st.TLS.Host)
 	}
@@ -595,6 +628,7 @@ func menu(st *State) {
   4. 三个一起装
   5. 安装 Hysteria2（自签，UDP）
  22. 安装 TUIC（自签，UDP）
+ 23. TCP 保活：让 Hy2/TUIC 端口 TCP 可探测
 ────────────────────────────────────────────
   6. 查看订阅和节点链接
   7. 查看 mihomo / Clash 配置
@@ -636,6 +670,8 @@ func menu(st *State) {
 		case "22":
 			installTUIC(st)
 			showLinks(st)
+		case "23":
+			toggleKnock(st)
 		case "6":
 			showLinks(st)
 		case "7":
