@@ -475,12 +475,7 @@ func randUDPPort() int {
 // 密码、混淆包长、跳跃间隔全部随机，每台机器不一样
 func newHy2(port, pub int) *Hy2 {
 	r := func(a, b int) int { return a + mrand.IntN(b-a+1) }
-	h := &Hy2{Port: port, PubPort: pub, Password: randLabel(32), Obfs: randLabel(24), HopSec: r(12, 40)}
-	h.MaxPkt = r(1000, 1250)
-	h.MinPkt = r(300, h.MaxPkt-250)
-	h.CMaxPkt = r(1000, 1250)
-	h.CMinPkt = r(300, h.CMaxPkt-250)
-	return h
+	return &Hy2{Port: port, PubPort: pub, Password: randLabel(32), Obfs: randLabel(24), HopSec: r(12, 40)}
 }
 
 func setHy2Range(h *Hy2, mode string) {
@@ -524,7 +519,7 @@ var hopUsable = func() bool {
 	return true
 }
 
-const hy2ClientHint = "v2rayNG 2.3.15 导入 Hy2 链接会使用 salamander，连不上 dun 的 gecko 节点。请用支持 gecko 的客户端，例如 mihomo 1.19.34 或 sing-box 1.14 及以上版本。"
+const hy2ClientHint = "Hy2 用 salamander 混淆，mihomo、NekoBox、v2rayNG、sing-box 都支持，直接导入订阅即可。"
 
 func installHy2(st *State) {
 	if st.Hy2 != nil {
@@ -532,7 +527,7 @@ func installHy2(st *State) {
 		return
 	}
 	hr()
-	info("安装 Hysteria2：gecko 混淆，参数每台机器随机；端口跳跃可选")
+	info("安装 Hysteria2：salamander 混淆，密码每台机器随机；端口跳跃可选")
 	port := askUDPPort(st, randUDPPort())
 	pub := askPubPort(st, port)
 	h := newHy2(port, pub)

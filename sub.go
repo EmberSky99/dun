@@ -274,7 +274,7 @@ func linkHy2(st *State, name string) string {
 	v := url.Values{}
 	v.Set("sni", st.TLS.Host)
 	v.Set("insecure", "1")
-	v.Set("obfs", "gecko")
+	v.Set("obfs", "salamander")
 	v.Set("obfs-password", h.Obfs)
 	if h.HopStart > 0 {
 		v.Set("mport", fmt.Sprintf("%d-%d", h.HopStart, h.HopEnd))
@@ -334,8 +334,7 @@ func buildNodes(st *State) []node {
 		if h.HopStart > 0 {
 			extra += fmt.Sprintf("    ports: %d-%d\n    hop-interval: %d\n", h.HopStart, h.HopEnd, h.HopSec)
 		}
-		extra += fmt.Sprintf("    obfs: gecko\n    obfs-password: %s\n    obfs-min-packet-size: %d\n    obfs-max-packet-size: %d\n",
-			q(h.Obfs), h.CMinPkt, h.CMaxPkt)
+		extra += fmt.Sprintf("    obfs: salamander\n    obfs-password: %s\n", q(h.Obfs))
 		ns = append(ns, node{n, linkHy2(st, n), fmt.Sprintf(`  - name: %s
     type: hysteria2
     server: %s
