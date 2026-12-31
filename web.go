@@ -203,6 +203,7 @@ func serve() {
 	}
 	go renewLoop()
 	go rulesLoop()
+	go restartLoop()
 	if initSys == "openrc" {
 		trimLogs() // 先截再打启动日志，这一行不会被截掉
 		go logTrimLoop()
@@ -228,6 +229,24 @@ func tcpKnock(port int) {
 			return
 		}
 		c.Close()
+	}
+}
+
+// 定时重启：不依赖 cron（有的系统没有），由 dun 常驻服务自己做。
+// 效果和菜单「服务 → 重启」一样：先重启 sing-box，再让 dun 自己退出，由 systemd / supervise-daemon 拉起。
+func restartLoop() {
+	start := time.Now()
+	for {
+		time.Sleep(time.Minute)
+		st := loadState()
+		every := st.restartEvery()
+		if every == 0 || !st.installed() || time.Since(start) < every {
+			continue
+		}
+		log.Printf("定时重启（每 %v）", every)
+		svcDo("restart", svcBox)
+		time.Sleep(3 * time.Second)
+		os.Exit(0) // 服务配置是 Restart=always / supervise-daemon，会自动拉起，拉起时会重新补端口跳跃等规则
 	}
 }
 

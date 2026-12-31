@@ -265,7 +265,12 @@ func removeOne(st *State) {
 }
 
 func serviceMenu() {
-	i := choose([]string{"重启", "停止", "启动", "看最近日志", "实时日志（Ctrl+C 退出）"}, 1)
+	st := loadState()
+	tr := "关"
+	if d := st.restartEvery(); d > 0 {
+		tr = fmt.Sprintf("每 %d 小时", int(d.Hours()))
+	}
+	i := choose([]string{"重启", "停止", "启动", "看最近日志", "实时日志（Ctrl+C 退出）", "定时重启（现在：" + tr + "）"}, 1)
 	switch i {
 	case 0, 2:
 		for _, s := range activeSvcs() {
@@ -281,6 +286,27 @@ func serviceMenu() {
 		svcLog(80, false)
 	case 4:
 		svcLog(30, true)
+	case 5:
+		restartMenu(st)
+	}
+}
+
+func restartMenu(st *State) {
+	n := askInt("每隔几小时自动重启一次？输 0 关闭", int(st.restartEvery().Hours()), 0, 720)
+	switch n {
+	case 0:
+		st.RestartHours = -1
+	case 1:
+		st.RestartHours = 0
+	default:
+		st.RestartHours = n
+	}
+	st.save()
+	svcDo("restart", svcWeb) // 计时从现在重新开始
+	if n == 0 {
+		ok("已关闭定时重启")
+	} else {
+		ok("已设为每 %d 小时自动重启一次", n)
 	}
 }
 
@@ -583,6 +609,11 @@ func statusLine(st *State) {
 		tu = fmt.Sprintf("UDP %d", st.TUIC.Port)
 	}
 	fmt.Printf("  TUIC: %s\n", p(st.TUIC != nil, tu))
+	if d := st.restartEvery(); d > 0 {
+		fmt.Printf("  定时重启: 每 %d 小时\n", int(d.Hours()))
+	} else {
+		fmt.Printf("  定时重启: 关\n")
+	}
 	if len(st.udpPorts()) > 0 {
 		kn := "关"
 		if st.TCPKnock {
@@ -637,7 +668,7 @@ func menu(st *State) {
  10. 修改端口
  11. 重置密码 / UUID
  12. 卸载单个协议
- 13. 服务：重启 / 停止 / 日志
+ 13. 服务：重启 / 停止 / 日志 / 定时重启
  14. 更新 sing-box
  15. 开启 BBR
  16. IP 变了：同步解析

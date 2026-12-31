@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 const (
@@ -138,25 +139,27 @@ type Rule struct {
 }
 
 type State struct {
-	IP4       string      `json:"ip4,omitempty"`
-	IP6       string      `json:"ip6,omitempty"`
-	PortMode  string      `json:"port_mode,omitempty"` // direct 或 mapped，旧版 nat 只反映地址是否一致
-	Zone      *Zone       `json:"zone,omitempty"`
-	TLS       *TLSHost    `json:"tls,omitempty"`
-	Reality   *Reality    `json:"reality,omitempty"`
-	AnyTLS    *AnyTLS     `json:"anytls,omitempty"`
-	WS        *WS         `json:"ws,omitempty"`
-	Hy2       *Hy2        `json:"hy2,omitempty"`
-	TUIC      *TUIC       `json:"tuic,omitempty"`
-	TCPKnock  bool        `json:"tcp_knock,omitempty"` // 在 UDP 协议端口上挂一个空 TCP 监听，只为让端口 TCP 可探测
-	Disguise  Disguise    `json:"disguise"`
-	Token     string      `json:"token,omitempty"`
-	CFIP      CFIPOpt     `json:"cfip"`
-	Outbounds []*Outbound `json:"outbounds,omitempty"`
-	Rules     []*Rule     `json:"rules,omitempty"`
-	Final     string      `json:"final,omitempty"`     // 没匹配到规则的流量走哪，空 = 直连
-	TestPort  int         `json:"test_port,omitempty"` // 本机测试出站用的入口
-	TestPass  string      `json:"test_pass,omitempty"`
+	IP4      string   `json:"ip4,omitempty"`
+	IP6      string   `json:"ip6,omitempty"`
+	PortMode string   `json:"port_mode,omitempty"` // direct 或 mapped，旧版 nat 只反映地址是否一致
+	Zone     *Zone    `json:"zone,omitempty"`
+	TLS      *TLSHost `json:"tls,omitempty"`
+	Reality  *Reality `json:"reality,omitempty"`
+	AnyTLS   *AnyTLS  `json:"anytls,omitempty"`
+	WS       *WS      `json:"ws,omitempty"`
+	Hy2      *Hy2     `json:"hy2,omitempty"`
+	TUIC     *TUIC    `json:"tuic,omitempty"`
+	TCPKnock bool     `json:"tcp_knock,omitempty"` // 在 UDP 协议端口上挂一个空 TCP 监听，只为让端口 TCP 可探测
+	// 定时重启：0 = 默认（每 1 小时），-1 = 关闭，其它 = 每 N 小时。老安装没有这个字段，升级后也默认开
+	RestartHours int         `json:"restart_hours,omitempty"`
+	Disguise     Disguise    `json:"disguise"`
+	Token        string      `json:"token,omitempty"`
+	CFIP         CFIPOpt     `json:"cfip"`
+	Outbounds    []*Outbound `json:"outbounds,omitempty"`
+	Rules        []*Rule     `json:"rules,omitempty"`
+	Final        string      `json:"final,omitempty"`     // 没匹配到规则的流量走哪，空 = 直连
+	TestPort     int         `json:"test_port,omitempty"` // 本机测试出站用的入口
+	TestPass     string      `json:"test_pass,omitempty"`
 }
 
 func loadState() *State {
@@ -174,6 +177,17 @@ func (s *State) save() {
 	if err := writeFileAtomic(statePath, b, 0600); err != nil {
 		die("保存状态失败: %v", err)
 	}
+}
+
+// 定时重启间隔，0 表示关闭
+func (s *State) restartEvery() time.Duration {
+	switch {
+	case s.RestartHours < 0:
+		return 0
+	case s.RestartHours == 0:
+		return time.Hour
+	}
+	return time.Duration(s.RestartHours) * time.Hour
 }
 
 // UDP 协议（Hy2 / TUIC）的监听端口，TCP 保活就挂在这些端口上
